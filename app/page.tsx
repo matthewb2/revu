@@ -1,69 +1,75 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState, FormEvent } from "react";
+import { useRouter } from "next/navigation";
+
+const QUICK_QUERIES = [
+  "원룸에서 밤에 조용하게 쓸 가습기",
+  "아기 있는 집 가열식 가습기",
+  "전기세 적게 나오는 가습기",
+  "가성비 4L 초음파 가습기",
+];
+
+export default function HomePage() {
+  const [query, setQuery] = useState("");
+  const router = useRouter();
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    router.push(`/search?q=${encodeURIComponent(trimmed)}`);
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+    <main className="min-h-screen bg-white text-gray-900 flex flex-col items-center justify-center px-4">
+      <div className="w-full max-w-2xl text-center">
+        {/* 브랜드 로고 */}
+        <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-gray-900">
+          레뷰 <span className="text-gray-400 font-light">Revu</span>
+        </h1>
+        <p className="mt-3 text-sm md:text-base text-gray-500">
+          장바구니에 담기 전, 추천 이유와 비추천 단점부터 확인하는 AI 쇼핑 에이전트
+        </p>
+
+        {/* 검색창 */}
+        <form onSubmit={handleSubmit} className="mt-8 flex items-center gap-2">
+          <div className="relative flex-1">
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="예: 원룸에서 조용하게 쓸 가습기 추천해줘"
+              className="w-full h-12 md:h-14 pl-5 pr-4 rounded-full border border-gray-300 bg-white text-gray-900 placeholder:text-gray-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          </div>
+          <button
+            type="submit"
+            className="h-12 md:h-14 px-6 md:px-7 rounded-full bg-gray-900 text-white text-sm md:text-base font-medium hover:bg-gray-800 transition shrink-0"
           >
-            Documentation
-          </a>
+            검색
+          </button>
+        </form>
+
+        {/* 추천 질문 태그 */}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+          {QUICK_QUERIES.map((q) => (
+            <button
+              key={q}
+              type="button"
+              onClick={() => router.push(`/search?q=${encodeURIComponent(q)}`)}
+              className="px-3.5 py-1.5 rounded-full border border-gray-200 bg-gray-50 text-xs md:text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition"
+            >
+              {q}
+            </button>
+          ))}
         </div>
-      </main>
-    </div>
+      </div>
+
+      {/* 하단 안내 */}
+      <footer className="mt-20 text-xs text-gray-400">
+        * AI 에이전트가 웹에서 수집·분석한 결과를 기반으로 표시합니다. 모든 시각은 한국시간(KST)으로 표시됩니다.
+      </footer>
+    </main>
   );
 }

@@ -1,0 +1,38 @@
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/revu}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+    open-in-view: false
+  sql:
+    init:
+      mode: never
+
+revu:
+  cache:
+    enabled: ${REVU_CACHE_ENABLED:false}
+  agent:
+    base-url: ${REVU_AGENT_BASE_URL:https://api.openai.com/v1}
+    api-key: ${REVU_AGENT_API_KEY:}
+    model: ${REVU_AGENT_MODEL:gpt-4.1-mini}
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: always
+    include-stacktrace: always
+    include-exception: true
+
+logging:
+  level:
+    com.revu.agent: DEBUG
