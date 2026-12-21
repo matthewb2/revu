@@ -21,6 +21,17 @@ export interface RecommendResponse {
   items: ProductItem[];
 }
 
+/**
+ * 단점/리스크 태그를 기반으로 "해당 단점이 없는 대안 검색" URL을 생성
+ */
+export function buildAlternativeSearchUrl(category: string, riskTag: string): string {
+  const params = new URLSearchParams({
+    q: category,
+    exclude: riskTag,
+  });
+  return `/search?${params.toString()}`;
+}
+
 // UTC 시각 문자열 -> 한국시간(UTC+9) 포맷 변환
 export function formatKSTDate(utcString: string, variant: "short" | "detailed"): string {
   const date = new Date(utcString);

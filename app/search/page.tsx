@@ -2,12 +2,15 @@ import Link from "next/link";
 import SearchResultsClient from "@/components/SearchResultsClient";
 import type { RecommendResponse } from "@/data/products";
 
-async function fetchRecommendations(query: string): Promise<RecommendResponse> {
+async function fetchRecommendations(query: string, exclude?: string): Promise<RecommendResponse> {
   const baseUrl = process.env.BACKEND_API_URL || "http://localhost:8080";
   const res = await fetch(`${baseUrl}/api/agent/recommend`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ query }),
+    body: JSON.stringify({
+      query,
+      excludeRiskTags: exclude ? [exclude] : [],
+    }),
     cache: "no-store",
   });
 
@@ -30,16 +33,17 @@ async function fetchRecommendations(query: string): Promise<RecommendResponse> {
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; exclude?: string }>;
 }) {
-  const { q = "가습기" } = await searchParams;
+  const { q = "가습기", exclude } = await searchParams;
   const query = q.trim() || "가습기";
+  const excludeTag = exclude?.trim() || undefined;
 
   let data: RecommendResponse | null = null;
   let error: string | null = null;
 
   try {
-    data = await fetchRecommendations(query);
+    data = await fetchRecommendations(query, excludeTag);
   } catch (e) {
     error = e instanceof Error ? e.message : "알 수 없는 오류가 발생했습니다.";
   }
@@ -63,6 +67,7 @@ export default async function SearchPage({
               placeholder="어떤 제품을 찾고 계신가요?"
               className="w-full max-w-xl h-10 px-4 rounded-full border border-gray-300 bg-gray-50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-gray-900"
             />
+            {excludeTag && <input type="hidden" name="exclude" value={excludeTag} />}
             <button
               type="submit"
               className="h-10 px-4 rounded-full bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 shrink-0"
@@ -91,22 +96,41 @@ export default async function SearchPage({
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs md:text-sm text-gray-500">
-            AI 에이전트가 웹에서 수집한 정보와 실사용 후기 기반 추천·비추천 이유를 한눈에 비교하세요.
-          </p>
+
+          {excludeTag ? (
+            <div className="mt-2 flex items-center gap-2 flex-wrap text-xs md:text-sm">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-medium">
+                제외됨: {excludeTag}
+                <Link
+                  href={`/search?q=${encodeURIComponent(query)}`}
+                  className="ml-1 text-rose-500 hover:text-rose-800 font-bold"
+                  title="제외 조건 해제"
+                >
+                  ×
+                </Link>
+              </span>
+              <span className="text-gray-500">
+                해당 단점이 없는 대안 {data?.items.length ?? 0}개를 찾았습니다.
+              </span>
+            </div>
+          ) : (
+            <p className="mt-1 text-xs md:text-sm text-gray-500">
+              각 제품의 비추천·주의 태그를 클릭하면 해당 단점이 없는 대안 제품을 바로 검색합니다.
+            </p>
+          )}
         </div>
 
         {error ? (
           <div className="bg-white border border-rose-200 rounded-xl p-6 text-sm text-rose-700">
             <p className="font-semibold">추천 결과를 불러오지 못했습니다.</p>
-            <p className="mt-2 text-rose-600">{error}</p>
+            <p className="mt-2 text-rose-600 break-words">{error}</p>
             <p className="mt-3 text-gray-500">
               백엔드 서버(<code className="px-1 py-0.5 bg-gray-100 rounded">BACKEND_API_URL</code>, 기본값{" "}
               <code className="px-1 py-0.5 bg-gray-100 rounded">http://localhost:8080</code>)가 실행 중인지 확인하세요.
             </p>
           </div>
         ) : (
-          <SearchResultsClient items={data?.items ?? []} />
+          <SearchResultsClient items={data?.items ?? []} activeExclude={excludeTag} />
         )}
       </main>
     </div>

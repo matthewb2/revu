@@ -1,8 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ExternalLink, ImageOff } from "lucide-react";
-import { ProductItem, formatKSTDate, formatKSTTime } from "@/data/products";
+import {
+  ProductItem,
+  buildAlternativeSearchUrl,
+  formatKSTDate,
+  formatKSTTime,
+} from "@/data/products";
 
 function ProductThumbnail({
   src,
@@ -41,31 +47,92 @@ function ProductThumbnail({
   );
 }
 
-export default function SearchResultsClient({ items }: { items: ProductItem[] }) {
+export default function SearchResultsClient({
+  items,
+  activeExclude,
+}: {
+  items: ProductItem[];
+  activeExclude?: string;
+}) {
   const [selectedType, setSelectedType] = useState<string>("전체");
+  const [sortBy, setSortBy] = useState<"default" | "priceAsc">("default");
 
   const types = ["전체", ...Array.from(new Set(items.map((i) => i.type)))];
-  const visibleItems =
+  const filteredItems =
     selectedType === "전체" ? items : items.filter((i) => i.type === selectedType);
+  const visibleItems =
+    sortBy === "priceAsc"
+      ? [...filteredItems].sort((a, b) => {
+          const ap = a.price ?? Number.POSITIVE_INFINITY;
+          const bp = b.price ?? Number.POSITIVE_INFINITY;
+          return ap - bp;
+        })
+      : filteredItems;
+
+  if (items.length === 0) {
+    return (
+      <div className="bg-white border border-gray-200 rounded-xl p-10 text-center">
+        <p className="text-sm text-gray-600">
+          {activeExclude
+            ? `"${activeExclude}" 조건을 제외한 대안 제품을 찾지 못했습니다.`
+            : "검색 결과가 없습니다."}
+        </p>
+        <Link
+          href="/search?q=가습기"
+          className="inline-block mt-4 px-4 py-2 rounded-full bg-gray-900 text-white text-xs font-medium hover:bg-gray-800"
+        >
+          전체 결과로 돌아가기
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div>
-      {/* 조건 필터 버튼 */}
-      <div className="mb-4 flex flex-wrap gap-2">
-        {types.map((t) => (
+      {/* 조건 필터 / 정렬 */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {types.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setSelectedType(t)}
+              className={`px-3.5 py-1.5 rounded-full text-xs md:text-sm font-medium border transition ${
+                selectedType === t
+                  ? "bg-gray-900 text-white border-gray-900"
+                  : "bg-white text-gray-600 border-gray-200 hover:bg-gray-100"
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-gray-500">정렬</span>
           <button
-            key={t}
             type="button"
-            onClick={() => setSelectedType(t)}
-            className={`px-3.5 py-1.5 rounded-full text-xs md:text-sm font-medium border transition ${
-              selectedType === t
+            onClick={() => setSortBy("default")}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+              sortBy === "default"
                 ? "bg-gray-900 text-white border-gray-900"
                 : "bg-white text-gray-600 border-gray-200 hover:bg-gray-100"
             }`}
           >
-            {t}
+            기본
           </button>
-        ))}
+          <button
+            type="button"
+            onClick={() => setSortBy("priceAsc")}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+              sortBy === "priceAsc"
+                ? "bg-gray-900 text-white border-gray-900"
+                : "bg-white text-gray-600 border-gray-200 hover:bg-gray-100"
+            }`}
+          >
+            가격 낮은순
+          </button>
+        </div>
       </div>
 
       {visibleItems.length === 0 && (
@@ -109,8 +176,8 @@ export default function SearchResultsClient({ items }: { items: ProductItem[] })
               </div>
             </div>
 
-            {/* 추천 이유 / 비추천 이유 */}
-            <div className="mt-3.5 pt-3 border-t border-gray-100 space-y-2 text-xs">
+            {/* 추천 / 비추천 이유 + 대안 검색 링크 */}
+            <div className="mt-3.5 pt-3 border-t border-gray-100 space-y-2.5 text-xs">
               <div>
                 <span className="font-semibold text-emerald-700">추천 이유</span>
                 <ul className="mt-1 space-y-0.5 text-gray-700 list-disc list-inside">
@@ -126,19 +193,22 @@ export default function SearchResultsClient({ items }: { items: ProductItem[] })
                     <li key={idx}>{c}</li>
                   ))}
                 </ul>
-              </div>
-            </div>
 
-            {/* 리스크 태그 및 이동 버튼 */}
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {item.riskTags.map((tag) => (
-                <span
-                  key={tag}
-                  className="text-[11px] px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-100"
-                >
-                  #{tag}
-                </span>
-              ))}
+                {/* 단점이 없는 대안 검색 링크 버튼 */}
+                {item.riskTags.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {item.riskTags.map((tag) => (
+                      <Link
+                        key={tag}
+                        href={buildAlternativeSearchUrl(item.category, tag)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition text-[11px] font-medium"
+                      >
+                        <span>#{tag} 없는 대안 보기 →</span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="mt-3.5 flex gap-2">
@@ -166,8 +236,8 @@ export default function SearchResultsClient({ items }: { items: ProductItem[] })
             <tr className="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500">
               <th className="py-3 px-4 w-[24%]">제품</th>
               <th className="py-3 px-4 w-[14%]">가격 / 기준일</th>
-              <th className="py-3 px-4 w-[24%]">추천 이유</th>
-              <th className="py-3 px-4 w-[24%]">비추천 · 주의사항</th>
+              <th className="py-3 px-4 w-[22%]">추천 이유</th>
+              <th className="py-3 px-4 w-[26%]">비추천 · 대안 찾기</th>
               <th className="py-3 px-4 w-[14%] text-right">구매 이동</th>
             </tr>
           </thead>
@@ -227,6 +297,21 @@ export default function SearchResultsClient({ items }: { items: ProductItem[] })
                       <li key={idx}>{c}</li>
                     ))}
                   </ul>
+
+                  {/* 대안 검색 링크 */}
+                  {item.riskTags.length > 0 && (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {item.riskTags.map((tag) => (
+                        <Link
+                          key={tag}
+                          href={buildAlternativeSearchUrl(item.category, tag)}
+                          className="inline-flex items-center px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition text-[11px] font-medium"
+                        >
+                          #{tag} 없는 대안 찾기 →
+                        </Link>
+                      ))}
+                    </div>
+                  )}
                 </td>
                 <td className="py-4 px-4">
                   <div className="flex flex-col gap-1.5 items-end">

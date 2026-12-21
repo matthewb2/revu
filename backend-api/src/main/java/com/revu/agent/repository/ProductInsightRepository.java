@@ -12,4 +12,7 @@ public interface ProductInsightRepository extends JpaRepository<ProductInsightEn
         String sourceQuery,
         Instant cutoffUtc
     );
+
+    // 동일 질의의 누적 결과 조회 (최신순)
+    List<ProductInsightEntity> findBySourceQueryIgnoreCaseOrderByUpdatedAtDesc(String sourceQuery);
 }

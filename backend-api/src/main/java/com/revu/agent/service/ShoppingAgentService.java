@@ -56,8 +56,15 @@ public class ShoppingAgentService {
         String normalizedQuery = request.query().trim();
         Instant nowUtc = Instant.now();
         Instant cutoffUtc = nowUtc.minus(CACHE_TTL);
+        List<String> excludes = request.excludeRiskTags() == null
+            ? List.of()
+            : request.excludeRiskTags().stream()
+                .filter(s -> s != null && !s.isBlank())
+                .map(String::trim)
+                .toList();
 
-        log.info("Recommend request: query='{}', cacheEnabled={}, cutoffUtc={}", normalizedQuery, cacheEnabled, cutoffUtc);
+        log.info("Recommend request: query='{}', excludes={}, cacheEnabled={}, cutoffUtc={}",
+            normalizedQuery, excludes, cacheEnabled, cutoffUtc);
 
         // 1) 캐시 조회 (데이터 수집 단계에서는 revu.cache.enabled=false 로 비활성화)
         if (cacheEnabled) {
@@ -65,9 +72,15 @@ public class ShoppingAgentService {
                 repository.findBySourceQueryIgnoreCaseAndUpdatedAtAfter(normalizedQuery, cutoffUtc);
 
             if (!cached.isEmpty()) {
-                log.info("Cache HIT: query='{}', count={}", normalizedQuery, cached.size());
-                List<ProductItemDto> items = cached.stream().map(this::toDto).toList();
-                return new RecommendResponse(normalizedQuery, nowUtc, true, items);
+                List<ProductItemDto> cachedFiltered = cached.stream()
+                    .map(this::toDto)
+                    .filter(item -> !matchesExclude(item, excludes))
+                    .toList();
+                if (!cachedFiltered.isEmpty()) {
+                    log.info("Cache HIT: query='{}', count={} (filtered={})", normalizedQuery, cached.size(), cachedFiltered.size());
+                    return new RecommendResponse(normalizedQuery, nowUtc, true, cachedFiltered);
+                }
+                log.info("Cache HIT but all filtered by excludes. query='{}', excludes={}", normalizedQuery, excludes);
             }
             log.info("Cache MISS: query='{}' -> calling tools", normalizedQuery);
         } else {
@@ -75,11 +88,16 @@ public class ShoppingAgentService {
         }
 
         // 2) 툴 기반 수집: 후보 검색 -> 가격/링크 조회 -> 이미지 조회
-        List<CandidateProduct> candidates = webSearchTool.searchCandidates(normalizedQuery);
-        log.info("WebSearchTool returned {} candidates for query='{}'", candidates.size(), normalizedQuery);
+        String agentQuery = excludes.isEmpty()
+            ? normalizedQuery
+            : normalizedQuery + " (단, 다음 단점/리스크가 없는 대안 제품만 추천: " + String.join(", ", excludes) + ")";
+
+        List<CandidateProduct> candidates = webSearchTool.searchCandidates(agentQuery);
+        log.info("WebSearchTool returned {} candidates for query='{}' (agentQuery='{}')", candidates.size(), normalizedQuery, agentQuery);
 
         List<ProductItemDto> searchedItems = candidates.stream()
             .map(candidate -> enrichCandidate(candidate, nowUtc))
+            .filter(item -> !matchesExclude(item, excludes))
             .toList();
 
         // 3) 검색 결과를 DB에 저장 (동일 model_id는 최신 내용으로 갱신)
@@ -89,7 +107,29 @@ public class ShoppingAgentService {
         repository.saveAll(entities);
         log.info("Saved {} items to DB for query='{}'", entities.size(), normalizedQuery);
 
-        return new RecommendResponse(normalizedQuery, nowUtc, false, searchedItems);
+        // 4) 누적된 결과 반환 (같은 질의로 이전에 저장된 결과도 유지, exclude 적용)
+        List<ProductInsightEntity> accumulated = repository.findBySourceQueryIgnoreCaseOrderByUpdatedAtDesc(normalizedQuery);
+        List<ProductItemDto> resultItems = accumulated.isEmpty()
+            ? searchedItems
+            : accumulated.stream().map(this::toDto).filter(item -> !matchesExclude(item, excludes)).toList();
+        log.info("Returning {} accumulated items for query='{}' (newThisRun={}, excludes={})",
+            resultItems.size(), normalizedQuery, searchedItems.size(), excludes);
+
+        return new RecommendResponse(normalizedQuery, nowUtc, false, resultItems);
+    }
+
+    private boolean matchesExclude(ProductItemDto item, List<String> excludes) {
+        if (excludes == null || excludes.isEmpty()) return false;
+        for (String ex : excludes) {
+            if (ex == null || ex.isBlank()) continue;
+            String needle = ex.trim().toLowerCase();
+            boolean inRiskTags = item.riskTags() != null && item.riskTags().stream()
+                .anyMatch(tag -> tag != null && tag.toLowerCase().contains(needle));
+            boolean inCons = item.cons() != null && item.cons().stream()
+                .anyMatch(con -> con != null && con.toLowerCase().contains(needle));
+            if (inRiskTags || inCons) return true;
+        }
+        return false;
     }
 
     private ProductItemDto enrichCandidate(CandidateProduct candidate, Instant nowUtc) {
