@@ -2,8 +2,15 @@ import Link from "next/link";
 import SearchResultsClient from "@/components/SearchResultsClient";
 import type { RecommendResponse } from "@/data/products";
 
+function normalizeBaseUrl(raw?: string): string {
+  const trimmed = (raw ?? "").trim().replace(/\/+$/, "");
+  if (!trimmed) return "http://localhost:8080";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
 async function fetchRecommendations(query: string, exclude?: string): Promise<RecommendResponse> {
-  const baseUrl = process.env.BACKEND_API_URL || "http://localhost:8080";
+  const baseUrl = normalizeBaseUrl(process.env.BACKEND_API_URL);
   const res = await fetch(`${baseUrl}/api/agent/recommend`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
