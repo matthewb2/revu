@@ -71,7 +71,7 @@ export default function SearchResultsClient({
 
   if (items.length === 0) {
     return (
-      <div className="bg-white border border-gray-200 rounded-xl p-10 text-center">
+      <div className="mx-4 md:mx-0 bg-white border border-gray-200 rounded-xl p-10 text-center">
         <p className="text-sm text-gray-600">
           {activeExclude
             ? `"${activeExclude}" 조건을 제외한 대안 제품을 찾지 못했습니다.`
@@ -90,7 +90,7 @@ export default function SearchResultsClient({
   return (
     <div>
       {/* 조건 필터 / 정렬 */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 md:px-0 py-3 md:py-0 md:mb-4 flex flex-wrap items-center justify-between gap-3 bg-white md:bg-transparent border-b border-gray-100 md:border-0">
         <div className="flex flex-wrap gap-2">
           {types.map((t) => (
             <button
@@ -136,18 +136,15 @@ export default function SearchResultsClient({
       </div>
 
       {visibleItems.length === 0 && (
-        <div className="bg-white border border-gray-200 rounded-xl p-10 text-center text-sm text-gray-500">
+        <div className="mx-4 md:mx-0 bg-white border border-gray-200 rounded-xl p-10 text-center text-sm text-gray-500">
           표시할 결과가 없습니다.
         </div>
       )}
 
-      {/* 모바일 전용: 카드형 리스트 + 짧은 날짜 (12/20) */}
-      <div className="space-y-4 md:hidden">
+      {/* 모바일 전용: 여백 없는 풀폭 리스트 + 회색 구분띠 */}
+      <div className="md:hidden divide-y-8 divide-gray-100 border-t border-gray-100">
         {visibleItems.map((item) => (
-          <article
-            key={item.modelId}
-            className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm"
-          >
+          <article key={item.modelId} className="bg-white px-4 py-5">
             <div className="flex gap-3.5">
               <ProductThumbnail
                 src={item.thumbnailUrl}
@@ -157,30 +154,30 @@ export default function SearchResultsClient({
               />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-gray-100 text-gray-600">
+                  <span className="text-xs font-medium px-2 py-0.5 rounded bg-gray-100 text-gray-600">
                     {item.type}
                   </span>
-                  <span className="text-[11px] text-gray-400">
+                  <span className="text-xs text-gray-400">
                     기준 {formatKSTDate(item.priceCheckedAt, "short")}
                   </span>
                 </div>
-                <h3 className="mt-1.5 text-sm font-semibold text-gray-900 leading-snug">
+                <h3 className="mt-1.5 text-base font-semibold text-gray-900 leading-snug">
                   {item.name}
                 </h3>
-                <p className="mt-1 text-base font-bold text-gray-900">
+                <p className="mt-1 text-lg font-bold text-gray-900">
                   {item.price ? `${item.price.toLocaleString()}원` : "가격 확인 필요"}
                 </p>
-                <p className="text-[11px] text-gray-500">
+                <p className="text-xs text-gray-500">
                   연간 예상 유지비 +{item.estimatedYearlyTcoExtra.toLocaleString()}원
                 </p>
               </div>
             </div>
 
             {/* 추천 / 비추천 이유 + 대안 검색 링크 */}
-            <div className="mt-3.5 pt-3 border-t border-gray-100 space-y-2.5 text-xs">
+            <div className="mt-4 pt-3.5 border-t border-gray-100 space-y-3 text-sm">
               <div>
                 <span className="font-semibold text-emerald-700">추천 이유</span>
-                <ul className="mt-1 space-y-0.5 text-gray-700 list-disc list-inside">
+                <ul className="mt-1 space-y-1 text-gray-700 list-disc list-inside">
                   {item.pros.map((p, idx) => (
                     <li key={idx}>{p}</li>
                   ))}
@@ -188,7 +185,7 @@ export default function SearchResultsClient({
               </div>
               <div>
                 <span className="font-semibold text-rose-700">비추천·주의</span>
-                <ul className="mt-1 space-y-0.5 text-gray-700 list-disc list-inside">
+                <ul className="mt-1 space-y-1 text-gray-700 list-disc list-inside">
                   {item.cons.map((c, idx) => (
                     <li key={idx}>{c}</li>
                   ))}
@@ -201,7 +198,7 @@ export default function SearchResultsClient({
                       <Link
                         key={tag}
                         href={buildAlternativeSearchUrl(item.category, tag)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition text-[11px] font-medium"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition text-xs font-medium"
                       >
                         <span>#{tag} 없는 대안 보기 →</span>
                       </Link>
@@ -211,17 +208,17 @@ export default function SearchResultsClient({
               </div>
             </div>
 
-            <div className="mt-3.5 flex gap-2">
+            <div className="mt-4 flex gap-2">
               {item.shopLinks.map((link) => (
                 <a
                   key={link.label}
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-gray-900 text-white text-xs font-medium hover:bg-gray-800 transition"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-lg bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition"
                 >
                   {link.label}
-                  <ExternalLink size={13} />
+                  <ExternalLink size={14} />
                 </a>
               ))}
             </div>
